@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<!-- © 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission. -->
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Xgo Building Fault Inspector v1.0 — Manual Inspection &amp; Report</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#16202b;--mut:#5b6b7a;--line:#dbe3ea;--acc:#0f766e;--acc2:#0e7490;--warn:#b45309;--bad:#b91c1c;--crit:#7f1d1d;--ok:#15803d}
+*{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+header{background:#0f2a3d;color:#fff;padding:18px 16px 14px} header h1{margin:0;font-size:21px;line-height:1.2} header p{margin:6px 0 0;color:#cfe3ee;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:14px 12px 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+h2{font-size:17px;margin:0 0 8px} h3{font-size:15px;margin:14px 0 6px}
+label{display:block;font-size:13px;font-weight:650;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px 10px;border:1px solid #b9c6d2;border-radius:8px;font:inherit;font-size:15px;background:#fff}
+textarea{min-height:64px;resize:vertical}
+button{font:inherit;font-size:15px;font-weight:700;padding:12px 14px;border-radius:9px;border:1px solid transparent;cursor:pointer;min-height:46px}
+.btn{background:var(--acc);color:#fff;width:100%} .btn2{background:#fff;border-color:#9fb0be;color:var(--ink)} .btn-danger{background:#fff;border-color:var(--bad);color:var(--bad)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media(max-width:560px){.row{grid-template-columns:1fr}}
+.notice{border-left:5px solid var(--warn);background:#fffbeb;padding:12px;border-radius:8px;font-size:14px}
+.notice b{color:#92400e}
+.local{border-left:5px solid var(--ok);background:#f0fdf4;padding:10px 12px;border-radius:8px;font-size:13px}
+.stage{position:relative;width:100%;aspect-ratio:4/3;background:#9aa5ad;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:manipulation}
+.stage img{width:100%;height:100%;object-fit:cover;display:block}
+.stage .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(135deg,#7d8a94,#5b6b7a);padding:20px;font-size:15px}
+.marker{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);cursor:pointer}
+.sev-Low{background:#15803d}.sev-Medium{background:#ca8a04}.sev-High{background:#ea580c}.sev-Critical{background:#b91c1c}
+.pending{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border:3px dashed #fff;border-radius:50%;pointer-events:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.chip{border:1px solid #9fb0be;background:#fff;border-radius:999px;padding:8px 12px;font-size:13px;cursor:pointer}.chip[aria-pressed="true"]{background:#0f2a3d;color:#fff;border-color:#0f2a3d}
+table{width:100%;border-collapse:collapse;font-size:14px} th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top} th{color:var(--mut);font-size:12px;text-transform:uppercase}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff}.b-Low{background:#15803d}.b-Medium{background:#ca8a04}.b-High{background:#ea580c}.b-Critical{background:#b91c1c}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.summary div{background:#f1f5f9;border-radius:9px;padding:10px 4px}.summary b{display:block;font-size:22px}.summary span{font-size:12px;color:var(--mut)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px} @media(max-width:560px){.actions{grid-template-columns:1fr}}
+.report{border:2px solid #0f2a3d;border-radius:10px;padding:14px}
+.report h2{font-size:19px}.muted{color:var(--mut);font-size:13px}.small{font-size:13px}
+footer{max-width:760px;margin:0 auto;padding:0 12px 30px;color:var(--mut);font-size:12px}
+@media print{header,.no-print{display:none!important} main{max-width:none;padding:0} .card{border:1px solid #999;break-inside:avoid} body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Xgo Building Fault Inspector</h1>
+  <p>v1.0 &middot; Manual photo inspection &amp; engineer report &middot; Local only</p>
+</header>
+<main>
+  <div class="card notice" role="note">
+    <b>Manual inspection only — no AI detection.</b>
+    This app does <b>not</b> detect faults automatically. You photograph a wall or slab, mark each fault yourself, and the app builds a report from your notes. A qualified engineer must verify every finding before any repair, safety or cost decision. This is not structural advice.
+  </div>
+  <div class="card local">Photos stay on this device. Nothing is uploaded, sent or stored online. No account, no network calls.</div>
+
+  <section class="card" aria-labelledby="h-details">
+    <h2 id="h-details">1 &middot; Inspection details</h2>
+    <div class="row">
+      <div><label for="project">Project / site</label><input id="project" placeholder="e.g. Coolum unit block — Building B"></div>
+      <div><label for="client">Client</label><input id="client" placeholder="e.g. Body corporate"></div>
+    </div>
+    <div class="row">
+      <div><label for="inspector">Inspector</label><input id="inspector" placeholder="Your name"></div>
+      <div><label for="inspDate">Inspection date</label><input id="inspDate" type="date"></div>
+    </div>
+    <div class="row">
+      <div><label for="element">Structure element</label>
+        <select id="element"><option>Wall</option><option>Slab</option><option>Column</option><option>Beam</option><option>Floor</option><option>Ceiling</option><option>Other</option></select></div>
+      <div><label for="location">General location</label><input id="location" placeholder="e.g. Level 2, east wall, near stairwell"></div>
+    </div>
+    <label for="siteNotes">Site notes</label>
+    <textarea id="siteNotes" placeholder="Access, weather, lighting, anything that affected the inspection…"></textarea>
+  </section>
+
+  <section class="card" aria-labelledby="h-photo">
+    <h2 id="h-photo">2 &middot; Photo — tap to place a marker</h2>
+    <div class="stage" id="stage" role="button" tabindex="0" aria-label="Photo area. Tap to place a fault marker.">
+      <div class="empty" id="stageEmpty">No photo yet.<br>Upload a photo below, or use the demo wall.</div>
+      <img id="photo" alt="Inspection photo" hidden>
+      <div id="markerLayer"></div>
+      <div class="pending" id="pendingDot" hidden></div>
+    </div>
+    <p class="muted small" id="tapHint">Tap the photo to choose where the next marker goes, then fill in the fault form below.</p>
+    <div class="actions no-print" style="margin-top:10px">
+      <label class="btn2" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Upload photo
+        <input id="photoInput" type="file" accept="image/*" style="display:none"></label>
+      <button class="btn2" id="demoBtn" type="button">Use demo wall photo</button>
+      <button class="btn2" id="clearPhotoBtn" type="button">Remove photo</button>
+      <button class="btn2" id="clearAllBtn" type="button">Clear all markers</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-fault">
+    <h2 id="h-fault">3 &middot; Add a fault marker</h2>
+    <label for="faultType">Fault type</label>
+    <select id="faultType">
+      <option value="Crack">Crack</option><option value="Honeycombing">Honeycombing</option>
+      <option value="Leak">Leak / water ingress</option><option value="Efflorescence">Efflorescence</option>
+      <option value="Delamination">Delamination</option><option value="Corrosion">Corrosion</option>
+    </select>
+    <div class="row">
+      <div><label for="severity">Severity</label>
+        <select id="severity"><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></div>
+      <div><label for="faultSize">Size / length</label><input id="faultSize" placeholder="e.g. 450 mm long, 2 mm wide"></div>
+    </div>
+    <label for="faultLoc">Fault location (on the photo / in the building)</label>
+    <input id="faultLoc" placeholder="e.g. Top-left corner, above window">
+    <label for="faultNotes">Notes</label>
+    <textarea id="faultNotes" placeholder="What you saw, e.g. damp staining, rust colour, hollow sound when tapped…"></textarea>
+    <p style="margin:10px 0"><button class="btn" id="addMarkerBtn" type="button">Add marker</button></p>
+    <p class="muted small">Marker position: <span id="posLabel">centre of photo (50%, 50%)</span>. Tap the photo first to move it.</p>
+
+    <h3>Fault markers (<span id="markerCount">0</span>)</h3>
+    <div class="chips" id="filterChips" role="group" aria-label="Filter markers">
+      <button class="chip" type="button" data-filter="All" aria-pressed="true">All</button>
+      <button class="chip" type="button" data-filter="Crack" aria-pressed="false">Crack</button>
+      <button class="chip" type="button" data-filter="Honeycombing" aria-pressed="false">Honeycombing</button>
+      <button class="chip" type="button" data-filter="Leak" aria-pressed="false">Leak</button>
+      <button class="chip" type="button" data-filter="Efflorescence" aria-pressed="false">Efflorescence</button>
+      <button class="chip" type="button" data-filter="Delamination" aria-pressed="false">Delamination</button>
+      <button class="chip" type="button" data-filter="Corrosion" aria-pressed="false">Corrosion</button>
+      <button class="chip" type="button" data-filter="Critical" aria-pressed="false">Critical only</button>
+    </div>
+    <div id="markerList"><p class="muted">No markers yet. Add your first fault above.</p></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-summary">
+    <h2 id="h-summary">4 &middot; Summary &amp; next steps</h2>
+    <div class="summary" id="summary">
+      <div><b id="sumTotal">0</b><span>Total faults</span></div>
+      <div><b id="sumHigh">0</b><span>High</span></div>
+      <div><b id="sumCritical">0</b><span>Critical</span></div>
+      <div><b id="sumTypes">0</b><span>Fault types</span></div>
+    </div>
+    <h3>Recommended next steps</h3>
+    <ul id="nextSteps"><li>Add at least one fault marker to generate next steps.</li></ul>
+    <p class="muted small">These are general inspection prompts only, generated from the severities you entered. They are not a repair specification. A qualified engineer must decide the actual next steps.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-report">
+    <h2 id="h-report">5 &middot; Inspection report</h2>
+    <div class="actions no-print" style="margin-bottom:12px">
+      <button class="btn" id="genReportBtn" type="button">Generate report</button>
+      <button class="btn2" id="printBtn" type="button">Print / save as PDF</button>
+      <button class="btn2" id="exportJsonBtn" type="button">Export JSON</button>
+      <button class="btn2" id="copyBtn" type="button">Copy summary</button>
+    </div>
+    <div id="reportOut"><p class="muted">Press “Generate report” to build the report from the details and markers above.</p></div>
+    <p class="muted small no-print" id="exportStatus" role="status"></p>
+  </section>
+</main>
+<footer>
+  Xgo Building Fault Inspector v1.0 — manual inspection tool. No AI fault detection. Photos and notes stay on this device. Always have a qualified engineer verify findings. Suggested price: US$19.
+</footer>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var markers=[], nextId=1, pending={x:50,y:50}, filter="All";
+var FAULTS=["Crack","Honeycombing","Leak","Efflorescence","Delamination","Corrosion"];
+var SEV=["Low","Medium","High","Critical"];
+var DEMO="data:image/svg+xml;utf8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#b9bec2"/><g fill="#a8adb2"><rect x="0" y="0" width="800" height="18"/><rect x="0" y="290" width="800" height="14"/><rect x="390" y="0" width="16" height="600"/></g><path d="M120 80 L180 220 L160 380 L220 520" stroke="#4a4f54" stroke-width="5" fill="none"/><path d="M520 60 L500 260 L560 430" stroke="#6b7280" stroke-width="3" fill="none"/><ellipse cx="640" cy="420" rx="90" ry="50" fill="#8a7f6a" opacity=".55"/><text x="24" y="580" font-family="sans-serif" font-size="22" fill="#5b636a">Demo concrete wall — sample photo only</text></svg>');
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+if(!$("inspDate").value)$("inspDate").value=today();
+function sevClass(s){return "sev-"+s}
+function setPending(x,y){pending={x:Math.max(0,Math.min(100,Math.round(x))),y:Math.max(0,Math.min(100,Math.round(y)))};
+  var d=$("pendingDot");d.hidden=false;d.style.left=pending.x+"%";d.style.top=pending.y+"%";
+  $("posLabel").textContent="x "+pending.x+"%, y "+pending.y+"% — tap photo to move";}
+function stageClick(e){
+  var r=$("stage").getBoundingClientRect();
+  if(r.width>0){var cx=(e.clientX!==undefined?e.clientX:r.width/2),cy=(e.clientY!==undefined?e.clientY:r.height/2);setPending((cx-r.left)/r.width*100,(cy-r.top)/r.height*100);}
+  else setPending(50,50);
+}
+$("stage").addEventListener("click",stageClick);
+$("stage").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();setPending(50,50);}});
+function addMarker(){
+  var type=$("faultType").value, sev=$("severity").value;
+  if(FAULTS.indexOf(type)<0||SEV.indexOf(sev)<0)return false;
+  var m={id:nextId++,type:type,severity:sev,size:$("faultSize").value.trim(),location:$("faultLoc").value.trim(),notes:$("faultNotes").value.trim(),x:pending.x,y:pending.y};
+  markers.push(m); $("faultSize").value="";$("faultLoc").value="";$("faultNotes").value="";
+  pending={x:Math.min(90,pending.x+7),y:Math.min(90,pending.y+5)}; $("pendingDot").hidden=true; $("posLabel").textContent="centre of photo (50%, 50%)";
+  render(); try{localStorage.setItem("xgo_fault_inspector_v1",JSON.stringify(markers))}catch(e){}
+  return true;
+}
+function removeMarker(id){markers=markers.filter(function(m){return m.id!==id});render();}
+function visible(){return filter==="All"?markers:markers.filter(function(m){return m.type===filter||m.severity===filter})}
+function render(){
+  var layer=$("markerLayer");layer.innerHTML="";
+  markers.forEach(function(m){var d=document.createElement("button");d.type="button";d.className="marker "+sevClass(m.severity);d.style.left=m.x+"%";d.style.top=m.y+"%";d.textContent=m.id;d.title="#"+m.id+" "+m.type+" — "+m.severity;d.setAttribute("aria-label","Marker "+m.id+": "+m.type+", "+m.severity);d.addEventListener("click",function(e){e.stopPropagation();});layer.appendChild(d);});
+  $("markerCount").textContent=markers.length;
+  var list=$("markerList"), v=visible();
+  if(!markers.length){list.innerHTML='<p class="muted">No markers yet. Add your first fault above.</p>';}
+  else if(!v.length){list.innerHTML='<p class="muted">No markers match this filter.</p>';}
+  else{var h='<table><thead><tr><th>#</th><th>Fault</th><th>Severity</th><th>Location / notes</th><th></th></tr></thead><tbody>';
+    v.forEach(function(m){h+='<tr><td>'+m.id+'</td><td><b>'+m.type+'</b>'+(m.size?' <span class="muted">'+escapeHtml(m.size)+'</span>':'')+'</td><td><span class="badge b-'+m.severity+'">'+m.severity+'</span></td><td>'+escapeHtml(m.location||"—")+(m.notes?'<br><span class="muted">'+escapeHtml(m.notes)+'</span>':'')+'<br><span class="muted small">x '+m.x+'%, y '+m.y+'%</span></td><td><button class="btn-danger" type="button" data-del="'+m.id+'">Delete</button></td></tr>';});
+    list.innerHTML=h+'</tbody></table>';
+    Array.prototype.forEach.call(list.querySelectorAll("[data-del]"),function(b){b.addEventListener("click",function(){removeMarker(parseInt(b.getAttribute("data-del"),10));});});}
+  var crit=markers.filter(function(m){return m.severity==="Critical"}).length, high=markers.filter(function(m){return m.severity==="High"}).length;
+  $("sumTotal").textContent=markers.length;$("sumHigh").textContent=high;$("sumCritical").textContent=crit;
+  $("sumTypes").textContent=new Set(markers.map(function(m){return m.type})).size;
+  var steps=[];
+  if(!markers.length)steps.push("Add at least one fault marker to generate next steps.");
+  else{
+    if(crit>0)steps.push("URGENT: "+crit+" Critical fault(s) — have a qualified engineer inspect as soon as possible, restrict access to the affected area if there is any safety risk, and do not start repairs until the engineer advises.");
+    if(high>0)steps.push(high+" High-severity fault(s) — arrange an engineer review within 7 days and monitor for change (take a dated follow-up photo).");
+    if(markers.some(function(m){return m.type==="Leak"}))steps.push("Leak / water ingress — find and stop the water source first; drying and further damage checks come before cosmetic repair.");
+    if(markers.some(function(m){return m.type==="Corrosion"}))steps.push("Corrosion — ask the engineer to check for exposed or rusting reinforcement and whether cover concrete needs testing.");
+    if(markers.some(function(m){return m.type==="Delamination"}))steps.push("Delamination — tap-test the area and mark the hollow extent for the engineer; keep people clear of any loose material overhead.");
+    steps.push("Send this report to a qualified engineer for verification, keep the original photos, and re-inspect after any repair.");
+  }
+  $("nextSteps").innerHTML=steps.map(function(s){return "<li>"+escapeHtml(s)+"</li>"}).join("");
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function reportData(){return {app:"Xgo Building Fault Inspector v1.0",project:$("project").value.trim(),client:$("client").value.trim(),inspector:$("inspector").value.trim(),date:$("inspDate").value,element:$("element").value,location:$("location").value.trim(),siteNotes:$("siteNotes").value.trim(),markers:markers,summary:{total:markers.length,critical:markers.filter(function(m){return m.severity==="Critical"}).length,high:markers.filter(function(m){return m.severity==="High"}).length,types:Array.from(new Set(markers.map(function(m){return m.type})))},nextSteps:Array.prototype.map.call($("nextSteps").querySelectorAll("li"),function(li){return li.textContent}),generatedAt:new Date().toISOString(),disclaimer:"Manual inspection only — no AI detection. A qualified engineer must verify every finding."}}
+function generateReport(){
+  var d=reportData();
+  var rows=d.markers.length?d.markers.map(function(m){return "<tr><td>"+m.id+"</td><td>"+m.type+"</td><td>"+m.severity+"</td><td>"+escapeHtml(m.location||"—")+"</td><td>"+escapeHtml(m.size||"—")+"</td><td>"+escapeHtml(m.notes||"—")+"</td></tr>"}).join(""):'<tr><td colspan="6">No faults marked.</td></tr>';
+  $("reportOut").innerHTML='<div class="report"><h2>Building Fault Inspection Report</h2>'
+    +'<p><b>Project:</b> '+escapeHtml(d.project||"—")+'<br><b>Client:</b> '+escapeHtml(d.client||"—")+'<br><b>Inspector:</b> '+escapeHtml(d.inspector||"—")+'<br><b>Date:</b> '+escapeHtml(d.date||"—")+'<br><b>Element:</b> '+escapeHtml(d.element)+' &middot; <b>Location:</b> '+escapeHtml(d.location||"—")+'</p>'
+    +(d.siteNotes?'<p><b>Site notes:</b> '+escapeHtml(d.siteNotes)+'</p>':'')
+    +'<p><b>Summary:</b> '+d.summary.total+' fault(s) — '+d.summary.critical+' Critical, '+d.summary.high+' High. Types: '+(d.summary.types.join(", ")||"none")+'.</p>'
+    +'<table><thead><tr><th>#</th><th>Fault</th><th>Severity</th><th>Location</th><th>Size</th><th>Notes</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    +'<h3>Recommended next steps</h3><ol>'+d.nextSteps.map(function(s){return "<li>"+escapeHtml(s)+"</li>"}).join("")+'</ol>'
+    +'<p class="muted small">Manual inspection only — no AI detection. A qualified engineer must verify every finding before any repair, safety or cost decision. Photos stay on the inspector\u2019s device; this report contains the marker data entered above.</p></div>';
+  return d;
+}
+$("addMarkerBtn").addEventListener("click",addMarker);
+$("demoBtn").addEventListener("click",function(){var img=$("photo");img.src=DEMO;img.hidden=false;$("stageEmpty").hidden=true;});
+$("clearPhotoBtn").addEventListener("click",function(){var img=$("photo");img.removeAttribute("src");img.hidden=true;$("stageEmpty").hidden=false;});
+$("clearAllBtn").addEventListener("click",function(){markers=[];nextId=1;render();});
+$("photoInput").addEventListener("change",function(){
+  var f=this.files&&this.files[0]; if(!f)return;
+  var r=new FileReader(); r.onload=function(){var img=$("photo");img.src=r.result;img.hidden=false;$("stageEmpty").hidden=true;}; r.readAsDataURL(f);
+});
+Array.prototype.forEach.call(document.querySelectorAll("#filterChips .chip"),function(c){c.addEventListener("click",function(){
+  filter=c.getAttribute("data-filter");
+  Array.prototype.forEach.call(document.querySelectorAll("#filterChips .chip"),function(x){x.setAttribute("aria-pressed",x===c?"true":"false")});
+  render();});});
+$("genReportBtn").addEventListener("click",function(){generateReport();$("exportStatus").textContent="Report generated.";});
+$("printBtn").addEventListener("click",function(){generateReport();window.print();});
+$("exportJsonBtn").addEventListener("click",function(){
+  var d=generateReport(); var json=JSON.stringify(d,null,2); window.__lastExport=json;
+  try{
+    var blob=new Blob([json],{type:"application/json"});
+    if(URL.createObjectURL){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="fault-inspection-report.json";document.body.appendChild(a);a.click();a.remove();}
+  }catch(e){/* download unavailable (e.g. test env) — JSON is kept in window.__lastExport */}
+  $("exportStatus").textContent="JSON exported.";
+});
+$("copyBtn").addEventListener("click",function(){
+  var d=reportData(); var txt="Building Fault Inspection — "+(d.project||"Untitled")+" ("+d.date+")\n"+d.summary.total+" fault(s): "+d.summary.critical+" Critical, "+d.summary.high+" High. Types: "+(d.summary.types.join(", ")||"none")+".\nManual inspection only — a qualified engineer must verify.";
+  var done=function(){$("exportStatus").textContent="Summary copied."};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){$("exportStatus").textContent=txt;});}
+  else $("exportStatus").textContent=txt;
+});
+window.__inspector={get markers(){return markers},addMarker:addMarker,setPending:setPending,generateReport:generateReport,reportData:reportData,FAULTS:FAULTS,SEV:SEV};
+render();
+</script>
+<footer class="xgo-copyright" style="text-align:center;font-size:12px;opacity:.7;padding:12px;">© 2026 Joel Garland / Xgo — All rights reserved. Do not copy, redistribute or use commercially without permission.</footer>
+</body>
+</html>
